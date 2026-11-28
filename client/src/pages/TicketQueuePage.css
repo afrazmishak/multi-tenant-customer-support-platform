@@ -1,4 +1,3 @@
-
 .ticket-queue {
     max-width: 1280px;
     margin: 0 auto;
@@ -154,6 +153,25 @@
     opacity: 0.4;
     cursor: not-allowed;
 }
+
+.ticket-queue__controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.ticket-queue__search {
+    display: flex;
+    gap: 8px;
+    max-width: 480px;
+}
+
+.ticket-queue__search input {
+    flex: 1;
+    min-width: 0;
+}
+
 
 @media (max-width: 640px) {
     .ticket-queue {

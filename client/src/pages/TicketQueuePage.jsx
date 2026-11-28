@@ -36,6 +36,11 @@ export default function TicketQueuePage({
 }) {
     const [view, setView] = useState("active");
     const [page, setPage] = useState(1);
+    const [searchInput, setSearchInput] = useState("");
+    const [search, setSearch] = useState("");
+    const [priority, setPriority] = useState("");
+    const [status, setStatus] = useState("");
+    const [sort, setSort] = useState("updated_desc");
 
     const {
         tickets,
@@ -47,10 +52,45 @@ export default function TicketQueuePage({
         view,
         page,
         limit: 25,
+        search,
+        priority,
+        status,
+        sort,
     });
 
     function changeView(nextView) {
         setView(nextView);
+        setPage(1);
+    }
+
+    function handleSearch(event) {
+        event.preventDefault();
+
+        setSearch(searchInput.trim());
+        setPage(1);
+    }
+
+    function handlePriorityChange(event) {
+        setPriority(event.target.value);
+        setPage(1);
+    }
+
+    function handleStatusChange(event) {
+        setStatus(event.target.value);
+        setPage(1);
+    }
+
+    function handleSortChange(event) {
+        SVGAnimateTransformElement(event.target.value);
+        setPage(1);
+    }
+
+    function clearFilters() {
+        setSearchInput("");
+        setSearch("");
+        setPriority("");
+        setStatus("");
+        setSort("updated_desc");
         setPage(1);
     }
 
@@ -88,6 +128,93 @@ export default function TicketQueuePage({
                     </button>
                 ))}
             </nav>
+
+            {workspaceSlug && (
+                <div className="ticket-queue__controls">
+                    <form
+                        onSubmit={handleSearch}
+                        className="ticket-queue__search"
+                        role="search"
+                    >
+                        <input 
+                            type="search"
+                            aria-label="Search tickets"
+                            placeholder="Search tickets..."
+                            value={searchInput}
+                            onChange={(event) =>
+                                setSearchInput(event.target.value)
+                            }
+                            maxLength={120}
+                        />
+
+                        <button type="submit">
+                            Search
+                        </button>
+                    </form>
+
+                    <div className="ticket-queue__filters">
+                        <label>
+                            Priority
+                            <select 
+                                value={priority} 
+                                onChange={handlePriorityChange}>
+                                    <option value="">All priorities</option>
+                                    <option value="urgent">Urgent</option>
+                                    <option value="high">High</option>
+                                    <option value="normal">Normal</option>
+                                    <option value="low">Low</option>
+                                </select>
+                        </label>
+
+                        <label>
+                            Status
+                            <select 
+                                value={status} 
+                                onChange={handleStatusChange}>
+                                    <option value="">All Statuses</option>
+                                    <option value="open">Open</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="waiting_on_progress">Waiting on Progress</option>
+                                    <option value="resolved">Resolved</option>
+                                    <option value="closed">Closed</option>
+                                </select>
+                        </label>
+
+                        <label>
+                            Sort By
+                            <select 
+                                value={sort} 
+                                onChange={handleSortChange}>
+                                    <option value="updated_desc">
+                                        Recently Updated
+                                    </option>
+                                    <option value="updated_asc">
+                                        Oldest Updated
+                                    </option>
+                                    <option value="priority_desc">
+                                        Highest Priority
+                                    </option>
+                                    <option value="priority_low">
+                                        Lowest Priority
+                                    </option>
+                                    <option value="created_desc">
+                                        Newest Created
+                                    </option>
+                                    <option value="created_asc">
+                                        Oldest Created
+                                    </option>
+                                </select>
+                        </label>
+                        
+                        <button 
+                            type="button"
+                            onClick={clearFilters}
+                        >
+                            Clear Filters
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {!workspaceSlug && (
                 <p role="alert" className="ticket-error">
