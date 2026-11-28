@@ -546,8 +546,6 @@ export default function TicketInboxPreview({
         return queueSummaryState.summary?.[view] ?? "—";
     }
 
-    const visibleTickets = tickets;
-
     const error = isLoading
         ? null
         : ticketState.error;
@@ -615,7 +613,7 @@ export default function TicketInboxPreview({
                     onClick={() => changeQueueView("awaiting_response")}
                 >
                     <span>
-                        Awaiting Response
+                        Waiting on Customer
                     </span>
 
                     <span className="ticket-queue-count">
@@ -848,14 +846,9 @@ export default function TicketInboxPreview({
                 <div className="ticket-empty-state">
                     <h3>No tickets found</h3>
                 </div>
-            ) : visibleTickets.length === 0 ? (
-                <div className="ticket-empty-state">
-                    <h3>No matching tickets</h3>
-                    <p>Try changing your search or filters</p>
-                </div>
             ) : (
                 <ul className="ticket-list">
-                    {visibleTickets.map((ticket) => {
+                    {tickets.map((ticket) => {
                         const ticketId =
                             String(ticket.id ?? ticket._id);
 
