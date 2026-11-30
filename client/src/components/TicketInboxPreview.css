@@ -454,3 +454,21 @@
     opacity: 0.45;
     cursor: not-allowed;
 }
+
+.ticket-customer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    margin: 6px 0 12px;
+    font-size: 0.875rem;
+}
+
+.ticket-customer__label {
+    opacity: 0.7;
+}
+
+.ticket-customer__email {
+    overflow-wrap: anywhere;
+    opacity: 0.75;
+}

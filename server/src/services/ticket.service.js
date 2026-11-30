@@ -749,9 +749,47 @@ export async function listTickets({
             Ticket.countDocuments(filter),
         ]);
 
-    const tickets = ticketResults.map(
-        toTicketOutput
+    const customerIds = [
+        ...new Set(
+            ticketResults
+                .map((ticket) =>
+                    ticket.customer?.toString()
+            )
+            .filter(Boolean)
+        ),
+    ];
+
+    const customers = customerIds.length > 0
+        ? await Customer.find({
+            _id: { $in: customerIds },
+            workspace: normalizedWorkspaceId,
+        })
+            .select("_id name email")
+            .lean()
+        : [];
+
+    const customerMap = new Map(
+        customers.map((customer) => [
+            String(customer._id),
+            {
+                name: customer.name,
+                email: customer.email,
+            },
+        ])
     );
+
+    const tickets = ticketResults.map((ticket) => {
+        const customerId =
+            ticket.customer?.toString();
+
+        return {
+            ...toTicketOutput(ticket),
+
+            customerSummary: customerId
+                ? customerMap.get(customerId) ?? null
+                : null,
+        };
+    });
 
     const totalPages = Math.ceil(
         totalTickets / options.limit

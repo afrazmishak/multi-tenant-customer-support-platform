@@ -46,5 +46,10 @@
     "mongodb-memory-server": "^11.3.0",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2"
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "8.23.1"
+    }
   }
 }

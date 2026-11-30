@@ -906,6 +906,29 @@ export default function TicketInboxPreview({
                                     {ticket.subject}
                                 </h3>
 
+                                <div className="ticket-customer">
+                                    <span className="ticket-customer__label">
+                                        Customer:
+                                    </span>
+
+                                    {ticket.customerSummary ? (
+                                        <span>
+                                            <strong>
+                                                {ticket.customerSummary.name}
+                                            </strong>
+
+                                            {ticket.customerSummary.email && (
+                                                <span className="ticket-customer__email">
+                                                    {" · "}
+                                                    {ticket.customerSummary.email}
+                                                </span>
+                                            )}
+                                        </span>
+                                    ) : (
+                                        <span>Customer unavailable</span>
+                                    )}
+                                </div>
+
                                 <div className="ticket-item-meta">
                                     <span
                                         className="ticket-priority"
