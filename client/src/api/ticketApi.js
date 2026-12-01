@@ -1,3 +1,5 @@
+import { apiRequest } from "./apiClient.js";
+
 const API_BASE_URL = (
     import.meta.env.VITE_API_URL ||
     "http://localhost:5000/api"
@@ -287,4 +289,23 @@ export async function getWorkspaceContextRequest(
     }
 
     return result;
+}
+
+export async function createWorkspaceTicketRequest(
+    workspaceSlug,
+    input,
+    { signal } = {}
+) {
+    if (!workspaceSlug) {
+        throw new Error("Workspace slug is required");
+    }
+
+    return apiRequest(
+        `/workspaces/${encodeURIComponent(workspaceSlug)}/tickets`,
+        {
+            method: "POST",
+            body: JSON.stringify(input),
+            signal,
+        }
+    );
 }
