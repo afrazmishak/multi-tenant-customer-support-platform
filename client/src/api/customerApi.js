@@ -5,35 +5,29 @@ export async function getWorkspaceCustomerRequest(
     {
         search = "",
         page = 1,
-        limit = 20,
-        isArchived,
+        limit,
         signal,
     } = {}
 ) {
     if (!workspaceSlug) {
-        throw new Error(
-            "Workspace slug is required"
-        );
+        throw new Error("Workspace slug is required");
     }
 
     const params = new URLSearchParams({
         page: String(page),
-        limit: String(limit),
+        isArchived: false,
     });
 
     if (search.trim()) {
         params.set("search", search.trim());
     }
 
-    if (typeof isArchived === "boolean") {
-        params.set(
-            "isArchived",
-            String(isArchived)
-        );
+    if (limit !== undefined) {
+        params.set("limit", String(limit));
     }
 
     const response = await apiRequest(
-        `/workspaces/${encodeURIComponent(workspaceSlug)}/customers?${params.toString()}`,
+        `/workspaces/${encodeURIComponent(workspaceSlug)}/customers?${params}`,
         {
             method: "GET",
             signal,
@@ -47,7 +41,7 @@ export async function getWorkspaceCustomerRequest(
         !data?.pagination
     ) {
         throw new Error(
-            "Unexpected customer list response structure"
+            "Unexpected customer list response"
         );
     }
 
