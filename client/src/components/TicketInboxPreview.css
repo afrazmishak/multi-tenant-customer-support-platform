@@ -472,3 +472,15 @@
     overflow-wrap: anywhere;
     opacity: 0.75;
 }
+
+.ticket-inbox-create-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: 16px 0;
+}
+
+.ticket-create-success {
+    margin: 12px 0;
+    color: #15803d;
+    font-weight: 500;
+}

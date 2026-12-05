@@ -1,0 +1,56 @@
+
+.create-ticket-form {
+    margin: 20px 0;
+    padding: 24px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 12px;
+}
+
+.create-ticket-form h3 {
+    margin: 0 0 8px;
+}
+
+.create-ticket-form__description {
+    margin-bottom: 20px;
+    opacity: 0.75;
+}
+
+.create-ticket-form form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.create-ticket-form form > label {
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.create-ticket-form form > input,
+.create-ticket-form form > textarea,
+.create-ticket-form form > select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #a1a1aa;
+    border-radius: 8px;
+    font: inherit;
+    background: transparent;
+    color: inherit;
+}
+
+.create-ticket-form__error {
+    color: #dc2626;
+    font-size: 0.875rem;
+}
+
+.create-ticket-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.create-ticket-form__actions button {
+    padding: 10px 18px;
+}

@@ -14,8 +14,8 @@ import {
 } from "../context/WorkspacePresenceContext.js";
 
 import TicketDetailsDrawer from "./TicketDetailsDrawer.jsx";
-
 import useDebouncedValue from "../hooks/useDebouncedValue.js";
+import CreateTicketForm from "./CreateTicketForm.jsx";
 
 import "./TicketInboxPreview.css";
 
@@ -275,6 +275,12 @@ export default function TicketInboxPreview({
         error: null,
     });
 
+    const [isCreateTicketOpen, setIsCreateTicketOpen] =
+        useState(false);
+
+    const [createNotice, setCreateNotice] =
+        useState("");
+
     function changeQueueView(nextView) {
         setQueueView(nextView);
         setPage(1);
@@ -299,6 +305,30 @@ export default function TicketInboxPreview({
 
     function closeTicket() {
         setSelectedTicketId(null);
+    }
+
+    function handleTicketCreated(ticket) {
+        setIsCreateTicketOpen(false);
+
+        setCreateNotice(
+            `${ticket?.reference ?? "Ticket"} created successfully.`
+        );
+
+        // Return to the active queue.
+        setQueueView("active");
+
+        // Clear filters so the new ticket is visible.
+        setQueueFilters({
+            search: "",
+            status: "all",
+            priority: "all",
+            sort: "created_desc",
+        });
+
+        setPage(1);
+
+        // Refresh both tickets and queue summary.
+        setRefreshVersion((previous) => previous + 1);
     }
 
     useEffect(() => {
@@ -585,6 +615,34 @@ export default function TicketInboxPreview({
                     </span>
                 )}
             </header>
+
+            <div className="ticket-inbox-create-actions">
+                <button 
+                    type="button"
+                    className="button"
+                    onClick={() => {
+                        setCreateNotice("");
+                        setIsCreateTicketOpen(true);
+                    }}
+                    disabled={isCreateTicketOpen}
+                >
+                    + New Ticket
+                </button>
+            </div>
+
+            {createNotice && (
+                <p role="status" className="ticket-create-success">
+                    {createNotice}
+                </p>
+            )}
+
+            {isCreateTicketOpen && (
+                <CreateTicketForm
+                    workspaceSlug={workspaceSlug}
+                    onCreated={handleTicketCreated}
+                    onCancel={() => setIsCreateTicketOpen(false)}
+                />
+            )}
 
             <div className="ticket-queue-views">
                 <button
