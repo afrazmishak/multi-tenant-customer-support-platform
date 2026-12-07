@@ -902,6 +902,9 @@ export async function getTicketById({
         // To display the customer details
         .populate({
             path: "customer",
+            match: {
+                workspace: normalizedWorkspaceId,
+            },
             select: "_id name email",
         })
         .lean();

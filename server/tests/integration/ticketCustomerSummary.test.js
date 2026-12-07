@@ -12,6 +12,7 @@ import {
 
 import {
     listTickets,
+    getTicketById,
 } from "../../src/services/ticket.service.js";
 
 import {
@@ -137,6 +138,35 @@ test(
             assert.equal(
                 mismatchedResult.customerSummary,
                 null
+            );
+
+            // Verify normal ticket detail population.
+            const ticketDetailsA = await getTicketById({
+                workspaceId: workspaceA.toString(),
+                ticketId: ticketA._id.toString(),
+            });
+
+            assert.equal(
+                ticketDetailsA.customer.name,
+                "Alice Customer"
+            );
+
+            assert.equal(
+                ticketDetailsA.customer.email,
+                "alice@test.example"
+            );
+
+            // Verify ticket details cannot expore
+            // foreign-workspace customer information.
+            const mismatchedDetails = await getTicketById({
+                workspaceId: workspaceA.toString(),
+                ticketId: mismatchedTicket._id.toString(),
+            });
+
+            assert.equal(
+                mismatchedDetails.customer,
+                null,
+                "Ticket details must not expose foreign customers"
             );
 
             const resultB = await listTickets({
