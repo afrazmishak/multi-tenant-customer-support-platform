@@ -54,3 +54,10 @@
 .create-ticket-form__actions button {
     padding: 10px 18px;
 }
+
+.create-ticket-form__field-hint {
+    margin: -6px 0 4px;
+    font-size: 0.8rem;
+    opacity: 0.7;
+    line-height: 1.5;
+}

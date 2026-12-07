@@ -6,6 +6,10 @@ import {
     createWorkspaceTicketRequest,
 } from "../api/ticketApi.js";
 
+import {
+    useWorkspacePresence,
+} from "../context/WorkspacePresenceContext.js";
+
 import "./CreateTicketForm.css";
 
 export default function CreateTicketForm({
@@ -13,6 +17,13 @@ export default function CreateTicketForm({
     onCreated,
     onCancel,
 }) {
+    const {
+        members,
+        directoryLoading,
+    } = useWorkspacePresence();
+
+    const [assignedTo, setAssignedTo] = useState("");
+
     const [selectedCustomer, setSelectedCustomer] =
         useState(null);
 
@@ -23,6 +34,34 @@ export default function CreateTicketForm({
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const [error, setError] = useState("");
+
+    const assignableRoles = new Set([
+        "owner",
+        "admin",
+        "agent",
+    ]);
+
+    const assignableMembers = (members ?? []).filter(
+        (member) => {
+            const userId = String(
+                member?.user?.id ?? ""
+            );
+
+            const role = String(
+                member?.role ?? ""
+            ).trim().toLowerCase();
+
+            return (
+                Boolean(userId) &&
+                assignableRoles.has(role)
+            );
+        }
+    );
+
+    console.log("Total members:", members?.length);
+    console.log("Assignable members:", assignableMembers.length);
+
+    console.table(assignableMembers);
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -49,6 +88,24 @@ export default function CreateTicketForm({
             return;
         }
 
+        if (
+            assignedTo &&
+            (
+                directoryLoading ||
+                !assignableMembers.some(
+                    (member) =>
+                        String(member.user.id) === assignedTo
+                )
+            )
+        ) {
+            setError(
+                "The selected assignee is no longer available. " +
+                "Please select another member."
+            );
+
+            return;
+        }
+
         setIsSubmitting(true);
         setError("");
 
@@ -61,8 +118,10 @@ export default function CreateTicketForm({
                         subject: normalizedSubject,
                         description: normalizedDescription,
                         priority,
+                        assignedTo: assignedTo || null,
                     }
                 );
+
 
             onCreated?.(response.data.ticket);
         } catch (err) {
@@ -147,7 +206,67 @@ export default function CreateTicketForm({
                     <option value="urgent">Urgent</option>
                 </select>
 
-                {error & (
+
+                <label htmlFor="new-ticket-assignee">
+                    Assign to (optional)
+                </label>
+
+                <select
+                    id="new-ticket-assignee"
+                    value={assignedTo}
+                    onChange={(event) =>
+                        setAssignedTo(event.target.value)
+                    }
+                    disabled={isSubmitting || directoryLoading}
+                >
+                    <option value="">Unassigned</option>
+
+                    {assignedTo &&
+                        !assignableMembers.some(
+                            (member) =>
+                                String(member.user.id) === assignedTo
+                        ) && (
+                            <option value={assignedTo} disabled>
+                                Selected member unavailable
+                            </option>
+                        )}
+
+                    {assignableMembers.map((member) => {
+                        const userId = String(member.user.id);
+
+                        const userName =
+                            member.user.name ?? "Unnamed member";
+
+                        const role = String(
+                            member.role ?? ""
+                        ).toUpperCase();
+
+                        const presence = member.isOnline
+                            ? "Online"
+                            : "Offline";
+
+                        return (
+                            <option
+                                key={userId}
+                                value={userId}
+                            >
+                                {`${userName} (${role}) - ${presence}`}
+                            </option>
+                        );
+                    })}
+                </select>
+
+                <p className="create-ticket-form__field-hint">
+                    {directoryLoading
+                        ? "Loading workspace members..."
+                        : assignableMembers.length === 0
+                            ? "No eligible members available."
+                            : assignedTo
+                                ? "Assigned to the selected member."
+                                : "This ticket will enter the Unassigned queue."}
+                </p>
+
+                {error && (
                     <p
                         role="alert"
                         className="create-ticket-form__error"

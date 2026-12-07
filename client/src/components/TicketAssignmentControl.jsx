@@ -151,7 +151,7 @@ export default function TicketAssignmentControl({
                 <p>Loading workspace members...</p>
             )}
 
-            {isUpdating && (
+            {error && (
                 <p role="alert">
                     Unable to update assignment: {error}
                 </p>
