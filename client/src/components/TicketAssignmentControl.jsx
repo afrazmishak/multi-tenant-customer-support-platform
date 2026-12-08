@@ -46,7 +46,7 @@ export default function TicketAssignmentControl({
         setError,
     ] = useState(null);
 
-    const currentAssgineeId =
+    const currentAssigneeId =
         getEntityId(assignedTo) ?? "";
 
     const assignableMembers =
@@ -71,7 +71,7 @@ export default function TicketAssignmentControl({
 
         if (
             nextAssigneeId ===
-            currentAssgineeId
+            currentAssigneeId
         ) {
             return;
         }
@@ -106,7 +106,7 @@ export default function TicketAssignmentControl({
 
             <select
                 id={`ticket-assignment-${ticketId}`}
-                value={currentAssgineeId}
+                value={currentAssigneeId}
                 onChange={handleAssignmentChange}
                 disabled={
                     directoryLoading ||
@@ -154,6 +154,12 @@ export default function TicketAssignmentControl({
             {error && (
                 <p role="alert">
                     Unable to update assignment: {error}
+                </p>
+            )}
+
+            {isUpdating && (
+                <p role="status">
+                    Updating assignment...
                 </p>
             )}
         </section>

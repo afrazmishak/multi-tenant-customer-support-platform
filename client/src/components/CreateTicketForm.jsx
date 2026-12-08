@@ -58,10 +58,19 @@ export default function CreateTicketForm({
         }
     );
 
-    console.log("Total members:", members?.length);
-    console.log("Assignable members:", assignableMembers.length);
-
-    console.table(assignableMembers);
+    console.table(
+        (members ?? []).map((member) => ({
+            name: member.user?.name,
+            hasUserId: Boolean(member.user?.id),
+            role: member.role,
+            eligible: assignableRoles.has(
+                String(member.role ?? "")
+                    .trim()
+                    .toLowerCase()
+            ),
+            online: member.isOnline,
+        }))
+    );
 
     async function handleSubmit(event) {
         event.preventDefault();
