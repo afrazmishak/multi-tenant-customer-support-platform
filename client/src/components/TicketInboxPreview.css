@@ -484,3 +484,68 @@
     color: #15803d;
     font-weight: 500;
 }
+
+
+/* Ticket action controls */
+
+.ticket-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ticket-claim-button {
+    white-space: nowrap;
+}
+
+.ticket-claim-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Claim notifications */
+
+.ticket-claim-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    margin: 12px 0;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.ticket-claim-notice[data-type="success"] {
+    color: #16a34a;
+    background: rgba(22, 163, 74, 0.08);
+}
+
+.ticket-claim-notice[data-type="warning"] {
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.ticket-claim-notice[data-type="error"] {
+    color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+}
+
+.ticket-claim-notice-dismiss {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+@media (max-width: 600px) {
+    .ticket-item-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

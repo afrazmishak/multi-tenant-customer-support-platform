@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import {
+    useEffect,
+    useRef,
+    useState,
+} from "react";
 
 import {
     socket,
@@ -7,6 +11,7 @@ import {
 import {
     getWorkspaceTicketsRequest,
     getTicketQueueSummaryRequest,
+    claimTicketRequest,
 } from "../api/ticketApi.js";
 
 import {
@@ -229,6 +234,23 @@ function isAwaitingFirstResponse(
     );
 }
 
+const CLAIMABLE_TICKET_STATUSES = new Set([
+    "open",
+    "in_progress",
+    "waiting_on_customer",
+]);
+
+function canClaimTicket(ticket) {
+    if (!ticket) {
+        return false;
+    }
+
+    return (
+        ticket.assignedTo === null &&
+        CLAIMABLE_TICKET_STATUSES.has(ticket.status)
+    );
+}
+
 export default function TicketInboxPreview({
     workspaceSlug,
 }) {
@@ -268,6 +290,9 @@ export default function TicketInboxPreview({
     const [page, setPage] = useState(1);
 
     const [refreshVersion, setRefreshVersion] = useState(0);
+    const [claimingTicketId, setClaimingTicketId] = useState(null);
+    const [claimNotice, setClaimNotice] = useState(null);
+    const claimInFlightRef = useRef(false);
 
     const [queueSummaryState, setQueueSummaryState] = useState({
         workspaceSlug: null,
@@ -305,6 +330,85 @@ export default function TicketInboxPreview({
 
     function closeTicket() {
         setSelectedTicketId(null);
+    }
+
+    async function handleClaimTicket(ticket) {
+        const ticketId = String(
+            ticket?.id ?? ticket?._id ?? ""
+        );
+
+        if (
+            !workspaceSlug ||
+            !ticketId ||
+            !canClaimTicket(ticket) ||
+            !claimInFlightRef.current
+        ) {
+            return;
+        }
+
+        const reference =
+            ticket.reference ??
+            `#${ticket.ticketNumber}`;
+
+        claimInFlightRef.current = true;
+
+        setClaimingTicketId(ticketId);
+        setClaimNotice(null);
+
+        try {
+            const response = await claimTicketRequest(
+                workspaceSlug,
+                ticketId
+            );
+
+            if (
+                response?.success !== true ||
+                !response?.data?.ticket
+            ) {
+                throw new Error(
+                    "Unable to confirm the claim response"
+                );
+            }
+
+            setClaimNotice({
+                type: "success",
+                message:
+                    `${reference} has been claimed successfully.`,
+            });
+        } catch (error) {
+            if (error?.status === 409) {
+                setClaimNotice({
+                    type: "warning",
+                    message:
+                        `${reference}: ` +
+                        (
+                            error.message ||
+                            "This ticket is no longer available to claims"
+                        ),
+                });
+            } else {
+                setClaimNotice({
+                    type: "error",
+                    message:
+                        `${reference}: ` +
+                        (
+                            error?.message ||
+                            "Unable to confirm the ticket claim."
+                        ) +
+                        " Check the refreshed queue before retrying.",
+                });
+            }
+        } finally {
+            // Reload authoritative ticket and queue data.
+            setPage(1);
+
+            setRefreshVersion(
+                (previous) => previous + 1
+            );
+
+            claimInFlightRef.current = false;
+            setClaimingTicketId(null);
+        }
     }
 
     function handleTicketCreated(ticket) {
@@ -540,7 +644,7 @@ export default function TicketInboxPreview({
             });
 
             socket.off("disconnect", handleSocketDisconnect);
-            socket.on("connect", handleSocketConnect);
+            socket.off("connect", handleSocketConnect);
         };
     }, [workspaceSlug]);
 
@@ -616,8 +720,31 @@ export default function TicketInboxPreview({
                 )}
             </header>
 
+            {claimNotice && (
+                <div
+                    className="ticket-claim-notice"
+                    data-type={claimNotice.type}
+                    role={
+                        claimNotice.type === "success"
+                            ? "status"
+                            : "alert"
+                    }
+                >
+                    <span>{claimNotice.message}</span>
+
+                    <button
+                        type="button"
+                        className="ticket-claim-notice-dismiss"
+                        aria-label="Dismiss claim notification"
+                        onClick={() => setClaimNotice(null)}
+                    >
+                        &times;
+                    </button>
+                </div>
+            )}
+
             <div className="ticket-inbox-create-actions">
-                <button 
+                <button
                     type="button"
                     className="button"
                     onClick={() => {
@@ -916,6 +1043,10 @@ export default function TicketInboxPreview({
                         const assignedId =
                             getAssigneeId(ticket.assignedTo);
 
+                        const isClaimable = canClaimTicket(ticket);
+
+                        const isClaiming = claimingTicketId === ticketId;
+
                         const assignee = assignedId
                             ? memberMap.get(assignedId)
                             : null;
@@ -1071,14 +1202,31 @@ export default function TicketInboxPreview({
                                 </div>
 
 
-                                <button
-                                    type="button"
-                                    className="button button-secondary ticket-view-button"
-                                    onClick={() => openTicket(ticketId)}
-                                    disabled={isSelected}
-                                >
-                                    {isSelected ? "Details open" : "View details"}
-                                </button>
+                                <div className="ticket-item-actions">
+                                    <button
+                                        type="button"
+                                        className="button button-secondary ticket-view-button"
+                                        onClick={() => openTicket(ticketId)}
+                                        disabled={isSelected}
+                                    >
+                                        {isSelected ? "Details open" : "View details"}
+                                    </button>
+
+                                    {isClaimable && (
+                                        <button
+                                            type="button"
+                                            className="button ticket-claim-button"
+                                            disabled={claimingTicketId !== null}
+                                            aria-busy={isClaiming}
+                                            onClick={() => handleClaimTicket(ticket)}
+                                        >
+                                            {isClaiming
+                                                ? "Claiming..."
+                                                : "Claim Ticket"
+                                            }
+                                        </button>
+                                    )}
+                                </div>
 
                                 {isSelected && (
                                     <TicketDetailsDrawer

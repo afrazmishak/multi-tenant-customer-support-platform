@@ -196,6 +196,25 @@ export async function updateTicketAssignmentRequest(
     return result;
 }
 
+export async function claimTicketRequest(
+    workspaceSlug,
+    ticketId
+) {
+    if (!workspaceSlug || !ticketId) {
+        throw new Error(
+            "Workspace slug and ticket ID are required"
+        );
+    }
+
+    return apiRequest(
+        `/workspaces/${encodeURIComponent(workspaceSlug)}` +
+        `/tickets/${encodeURIComponent(ticketId)}/claim`,
+        {
+            method: "PATCH",
+        }
+    );
+}
+
 export async function updateTicketStatusRequest(
     workspaceSlug,
     ticketId,
