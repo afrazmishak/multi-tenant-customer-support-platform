@@ -754,8 +754,8 @@ export async function listTickets({
             ticketResults
                 .map((ticket) =>
                     ticket.customer?.toString()
-            )
-            .filter(Boolean)
+                )
+                .filter(Boolean)
         ),
     ];
 
@@ -1047,6 +1047,7 @@ export async function assignTicket({
     ticketId,
     actorUserId,
     input,
+    claimOnly = false,
 }) {
     const normalizedWorkspaceId =
         normalizeObjectId(
@@ -1068,7 +1069,12 @@ export async function assignTicket({
 
     const validatedInput =
         validateTicketAssignmentInput(
-            input
+            claimOnly
+                ? {
+                    assignedTo:
+                        normalizedActorUserId.toString(),
+                }
+                : input
         );
 
     let updatedTicket = null;
@@ -1109,6 +1115,29 @@ export async function assignTicket({
                     null;
 
                 let nextAssignedUserId = null;
+
+                if (claimOnly) {
+                    const claimableStatuses = [
+                        TICKET_STATUSES.OPEN,
+                        TICKET_STATUSES.IN_PROGRESS,
+                        TICKET_STATUSES.WAITING_ON_CUSTOMER,
+                    ];
+
+                    if (!claimableStatuses.includes(ticket.status)) {
+                        throw new AppError(
+                            "Only unresolved tickets can be claimed",
+                            409
+                        );
+                    }
+
+                    if (currentAssignedUserId !== null) {
+                        throw new AppError(
+                            "This ticket has already been assigned",
+                            409,
+                            "TICKET_ALREADY_ASSIGNED"
+                        );
+                    }
+                }
 
                 // 4. Unassignment
                 if (

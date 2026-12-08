@@ -8,6 +8,7 @@ import {
     listTicketsController,
     updateTicketController,
     getTicketQueueSummaryController,
+    claimTicketController,
 } from "../controllers/ticket.controller.js";
 
 import {
@@ -85,6 +86,12 @@ router.patch(
     "/:ticketId/assignment",
     authorizeRoles(...TICKET_ASSIGNMENT_ROLES),
     assignTicketController
+);
+
+router.patch(
+    "/:ticketId/claim",
+    authorizeRoles(...TICKET_ASSIGNMENT_ROLES),
+    claimTicketController
 );
 
 router.patch(

@@ -248,6 +248,67 @@ export const assignTicketController = asyncHandler(
     }
 );
 
+export const claimTicketController = asyncHandler(
+    async (req, res) => {
+        const workspaceId =
+            getWorkspaceIdFromRequest(req);
+
+        const actorUserId =
+            getAuthenticatedUserId(req);
+
+        const ticket = await assignTicket({
+            workspaceId,
+            ticketId: req.params.ticketId,
+            actorUserId,
+            claimOnly: true,
+        });
+
+        try {
+            emitTicketUpdated({
+                workspaceId,
+                ticket,
+            });
+        } catch (error) {
+            console.error(
+                "Unable to emit ticket:updated",
+                error
+            );
+        }
+
+        try {
+            emitTicketUpdated({
+                workspaceId,
+                ticket,
+            });
+        } catch (error) {
+            console.error(
+                "Unable to emit ticket:updated",
+                error
+            );
+        }
+
+        try {
+            emitTicketActivityChanged({
+                workspaceId,
+                ticketId: req.params.ticketId,
+            });
+        } catch (error) {
+            console.error(
+                "Unable to emit ticket:activity:changed",
+                error
+            );
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Ticket claimed successfully",
+            data: {
+                ticket,
+            },
+        });
+    }
+);
+
 export const changeTicketStatusController =
     asyncHandler(async (req, res) => {
         const workspaceId = getWorkspaceIdFromRequest(req);
