@@ -76,16 +76,25 @@ export default function TicketDetailsPanel({
             return;
         }
 
-        const controller = new AbortController();
+        let controller = null;
         let cancelled = false;
+        let requestVersion = 0;
 
         async function loadTicket() {
+            controller?.abort();
+
+            const currentController = new AbortController();
+
+            controller = currentController;
+
+            const currentVersion = ++requestVersion;
+
             try {
                 const result = await getTicketByIdRequest(
                     workspaceSlug,
                     ticketId,
                     {
-                        signal: controller.signal,
+                        signal: currentController.signal,
                     }
                 );
 
@@ -95,17 +104,24 @@ export default function TicketDetailsPanel({
                     );
                 }
 
-                if (!cancelled) {
-                    setDetailState({
-                        ticketId,
-                        ticket: result.data.ticket,
-                        error: null,
-                    });
+                if (
+                    cancelled ||
+                    currentController.signal.aborted ||
+                    currentVersion !== requestVersion
+                ) {
+                    return;
                 }
+
+                setDetailState({
+                    ticketId,
+                    ticket: result.data.ticket,
+                    error: null,
+                });
             } catch (error) {
                 if (
                     cancelled ||
-                    error.name === "AbortError"
+                    currentController.signal.aborted ||
+                    currentVersion !== requestVersion
                 ) {
                     return;
                 }
@@ -113,16 +129,56 @@ export default function TicketDetailsPanel({
                 setDetailState({
                     ticketId,
                     ticket: null,
-                    error: error.message,
+                    error: 
+                        error.message ||
+                        "Unable to load ticket details",
                 });
             }
         }
 
+        function handleTicketUpdated(payload) {
+            const updatedTicketId = 
+                getEntityId(payload?.ticket);
+
+            if (
+                updatedTicketId !== String(ticketId)
+            ) {
+                return;
+            }
+
+            loadTicket();
+        }
+
+        function handleSocketConnect() {
+            loadTicket();
+        }
+
+        socket.on(
+            "ticket:updated",
+            handleTicketUpdated
+        );
+
+        socket.on(
+            "connect",
+            handleSocketConnect
+        );
+
+        // Initial authoritative ticket request.
         loadTicket();
 
         return () => {
             cancelled = true;
             controller.abort();
+
+            socket.off(
+                "ticket:updated",
+                handleTicketUpdated
+            );
+
+            socket.off(
+                "ticket:updated",
+                handleSocketConnect
+            );
         };
 
     }, [workspaceSlug, ticketId]);

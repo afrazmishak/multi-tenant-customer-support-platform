@@ -341,7 +341,7 @@ export default function TicketInboxPreview({
             !workspaceSlug ||
             !ticketId ||
             !canClaimTicket(ticket) ||
-            !claimInFlightRef.current
+            claimInFlightRef.current
         ) {
             return;
         }
@@ -356,10 +356,18 @@ export default function TicketInboxPreview({
         setClaimNotice(null);
 
         try {
+            console.log("[CLAIM REQUEST STARTED]", {
+                workspaceSlug,
+                ticketId,
+            });
+
+
             const response = await claimTicketRequest(
                 workspaceSlug,
                 ticketId
             );
+
+            console.log("[CLAIM API RESPONSE]", response);
 
             if (
                 response?.success !== true ||
@@ -376,6 +384,7 @@ export default function TicketInboxPreview({
                     `${reference} has been claimed successfully.`,
             });
         } catch (error) {
+            console.error("[CLAIM API ERROR]", error);
             if (error?.status === 409) {
                 setClaimNotice({
                     type: "warning",
@@ -1227,16 +1236,6 @@ export default function TicketInboxPreview({
                                         </button>
                                     )}
                                 </div>
-
-                                {isSelected && (
-                                    <TicketDetailsDrawer
-                                        key={`${workspaceSlug}:${ticketId}`}
-                                        workspaceSlug={workspaceSlug}
-                                        ticketId={ticketId}
-                                        realtimeTicket={ticket}
-                                        onClose={closeTicket}
-                                    />
-                                )}
                             </li>
                         );
                     })}
@@ -1281,6 +1280,15 @@ export default function TicketInboxPreview({
                         </button>
                     </div>
                 </footer>
+            )}
+            {selectedTicketId && (
+                <TicketDetailsDrawer
+                    key={`${workspaceSlug}:${selectedTicketId}`}
+                    workspaceSlug={workspaceSlug}
+                    ticketId={selectedTicketId}
+                    realtimeTicket={null}
+                    onClose={closeTicket}
+                />
             )}
         </section>
     );
