@@ -36,6 +36,7 @@ const STATUS_FIELDS = new Set([
 
 const ASSIGNMENT_FIELDS = new Set([
     "assignedTo",
+    "expectedAssignedTo",
 ]);
 
 const LIST_QUERY_FIELDS = new Set([
@@ -476,7 +477,7 @@ export function validateTicketAssignmentInput(input) {
         );
     }
 
-    return {
+    const validatedInput = {
         assignedTo:
             input.assignedTo === null
                 ? null
@@ -485,6 +486,18 @@ export function validateTicketAssignmentInput(input) {
                     "Assigned user ID"
                 ),
     };
+
+    if (hasOwn(input, "expectedAssignedTo")) {
+        validatedInput.expectedAssignedTo =
+            input.expectedAssignedTo === null
+                ? null
+                : normalizeObjectId(
+                    input.expectedAssignedTo,
+                    "Expected assigned user ID"
+                );
+    }
+
+    return validatedInput;
 }
 
 function parsePositiveInteger(
@@ -666,7 +679,7 @@ export function validateTicketListQuery(query = {}) {
         result.sort = sort;
         result.sortBy =
             TICKET_QUEUE_SORT_MAP[sort].sortBy;
-        result.sortOrder = 
+        result.sortOrder =
             TICKET_QUEUE_SORT_MAP[sort].sortOrder;
     } else {
         const sortBy =

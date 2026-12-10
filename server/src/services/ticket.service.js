@@ -1110,9 +1110,43 @@ export async function assignTicket({
                     ticket.toObject();
 
                 const currentAssignedUserId =
-                    ticket.assignedTo
-                        ?.toString() ??
-                    null;
+                    ticket.assignedTo?.toString() ?? null;
+
+                console.log("[ASSIGNMENT CONFLICT DEBUG]", {
+                    originalInput: input,
+                    validatedInput,
+                    claimOnly,
+                    currentAssignedUserId,
+                    expectedAssignedTo: validatedInput.expectedAssignedTo,
+                    hasExpectedAssignedTo: Object.hasOwn(
+                        validatedInput,
+                        "expectedAssignedTo"
+                    ),
+                });
+
+                if (
+                    !claimOnly &&
+                    validatedInput.expectedAssignedTo !== undefined
+                ) {
+                    const expectedAssignedUserId =
+                        validatedInput.expectedAssignedTo === null
+                            ? null
+                            : normalizeObjectId(
+                                validatedInput.expectedAssignedTo,
+                                "Expected assigned user ID"
+                            ).toString();
+
+                    if (
+                        currentAssignedUserId !==
+                        expectedAssignedUserId
+                    ) {
+                        throw new AppError(
+                            "Ticket assignment has changed. Refresh the ticket and try again.",
+                            409,
+                            "TICKET_ASSIGNMENT_CONFLICT"
+                        );
+                    }
+                }
 
                 let nextAssignedUserId = null;
 
