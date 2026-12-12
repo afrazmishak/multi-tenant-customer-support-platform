@@ -1112,18 +1112,6 @@ export async function assignTicket({
                 const currentAssignedUserId =
                     ticket.assignedTo?.toString() ?? null;
 
-                console.log("[ASSIGNMENT CONFLICT DEBUG]", {
-                    originalInput: input,
-                    validatedInput,
-                    claimOnly,
-                    currentAssignedUserId,
-                    expectedAssignedTo: validatedInput.expectedAssignedTo,
-                    hasExpectedAssignedTo: Object.hasOwn(
-                        validatedInput,
-                        "expectedAssignedTo"
-                    ),
-                });
-
                 if (
                     !claimOnly &&
                     validatedInput.expectedAssignedTo !== undefined
