@@ -1,5 +1,6 @@
 import {
     useState,
+    useRef,
 } from "react";
 
 import {
@@ -20,9 +21,7 @@ function getEntityId(value) {
     }
 
     return String(
-        value.id ??
-        value._id ??
-        ""
+        value.id ?? value._id ?? ""
     ) || null;
 }
 
@@ -30,11 +29,15 @@ export default function TicketAssignmentControl({
     workspaceSlug,
     ticketId,
     assignedTo,
+    status,
+    onRefresh,
 }) {
     const {
         members,
         directoryLoading,
     } = useWorkspacePresence();
+
+    
 
     const [
         isUpdating,

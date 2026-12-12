@@ -170,30 +170,31 @@ export async function updateTicketAssignmentRequest(
     ticketId,
     input
 ) {
-    const url =
-        `${API_BASE_URL}/workspaces/` +
-        `${encodeURIComponent(workspaceSlug)}/tickets/` +
-        `${encodeURIComponent(ticketId)}/assignment`;
-
-    const response = await fetch(url, {
-        method: "PATCH",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(input),
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
+    if (!workspaceSlug || ticketId) {
         throw new Error(
-            result?.message ||
-            `Unable to update ticket assignment (${response.status})`
+            "Workspace slug and ticket ID are required"
         );
     }
+    if (
+        !input ||
+        !Object.hasOwn(input, "assignedTo") ||
+        !Object.hasOwn(input, "expectedAssignedTo") ||
+        input.assignedTo === undefined ||
+        input.expectedAssignedTo === undefined
+    ) {
+        throw new Error(
+            "assigned and expectedAssignedTo are required"
+        )
+    }
 
-    return result;
+    return apiRequest(
+        `/workspaces/${encodeURIComponent(workspaceSlug)}` +
+        `/tickets/${encodeURIComponent(ticketId)}/assignment`,
+        {
+            method: "PATCH",
+            body: JSON.stringify(input),
+        }
+    );
 }
 
 export async function claimTicketRequest(
