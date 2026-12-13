@@ -182,3 +182,44 @@
         grid-template-columns: 1fr;
     }
 }
+
+
+.ticket-assignment-control {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ticket-assignment-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ticket-assignment-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.ticket-assignment-notice {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.ticket-assignment-notice--success {
+    color: #15803d;
+    background: rgba(22, 163, 74, 0.10);
+}
+
+.ticket-assignment-notice--warning {
+    color: #b45309;
+    background: rgba(217, 119, 6, 0.10);
+}
+
+.ticket-assignment-notice--error {
+    color: #dc2626;
+    background: rgba(220, 38, 38, 0.10);
+}

@@ -84,12 +84,28 @@ export default function TicketAssignmentControl({
         currentAssigneeId;
 
     const selectedMemberIsAvailable =
-        selectedAssigneeId === null
-    assignableMembers.some(
-        (member) =>
-            getEntityId(member.user) ===
-            selectedAssigneeId
-    );
+        selectedAssigneeId === null ||
+        assignableMembers.some(
+            (member) =>
+                getEntityId(member.user) ===
+                selectedAssigneeId
+        );
+
+    console.log("[ASSIGNMENT CONTROL DEBUG]", {
+        workspaceSlug,
+        ticketId,
+        currentAssigneeId,
+        selectedAssigneeId,
+        selectedMemberIsAvailable,
+        draft,
+        assignableMembers: assignableMembers.map(
+            (member) => ({
+                id: getEntityId(member.user),
+                name: member.user?.name,
+                role: member.role,
+            })
+        ),
+    });
 
     const isClosed =
         status === "closed";
@@ -107,10 +123,14 @@ export default function TicketAssignmentControl({
         draft.assignedTo !== currentAssigneeId &&
         !controlsDisabled;
 
-
     function handleAssignmentChange(event) {
         const nextAssigneeId =
             event.target.value || null;
+
+        console.log("[ASSIGNMENT SELECTION]", {
+            nextAssigneeId,
+            currentAssigneeId,
+        });
 
         setNotice(null);
 
@@ -146,6 +166,12 @@ export default function TicketAssignmentControl({
         setNotice(null);
 
         try {
+            console.log("[ASSIGNMENT REQUEST DEBUG]", {
+                workspaceSlug,
+                ticketId,
+                draft,
+            });
+            
             const response =
                 await updateTicketAssignmentRequest(
                     workspaceSlug,
@@ -229,7 +255,7 @@ export default function TicketAssignmentControl({
                 Assign to
             </label>
 
-            <select 
+            <select
                 id={`ticket-assignment-${ticketId}`}
                 value={selectedAssigneeId ?? ""}
                 onChange={handleAssignmentChange}
@@ -241,7 +267,7 @@ export default function TicketAssignmentControl({
 
                 {!selectedMemberIsAvailable &&
                     selectedAssigneeId !== null && (
-                        <option 
+                        <option
                             value={selectedAssigneeId}
                             disabled
                         >
@@ -266,7 +292,7 @@ export default function TicketAssignmentControl({
                     ).toUpperCase();
 
                     return (
-                        <option 
+                        <option
                             key={userId}
                             value={userId}
                         >
@@ -277,7 +303,7 @@ export default function TicketAssignmentControl({
             </select>
 
             <div className="ticket-assignment-actions">
-                <button 
+                <button
                     type="button"
                     className="button"
                     disabled={!canSubmit}
@@ -289,7 +315,7 @@ export default function TicketAssignmentControl({
                         : actionLabel}
                 </button>
 
-                <button 
+                <button
                     type="button"
                     className="button button-secondary"
                     disabled={
@@ -324,8 +350,8 @@ export default function TicketAssignmentControl({
                     className={`ticket-assignment-notice ticket-assignment-notice--${notice.type}`}
                     role={
                         notice.type === "success"
-                         ? "status"
-                         : "alert"
+                            ? "status"
+                            : "alert"
                     }
                 >
                     {notice.message}

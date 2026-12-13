@@ -71,6 +71,11 @@ export default function TicketDetailsPanel({
 
     const [activeTab, setActiveTab] = useState("conversation");
 
+    const [
+        assignmentRefreshVersion,
+        setAssignmentRefreshVersion,
+    ] = useState(0);
+
     useEffect(() => {
         if (!workspaceSlug || !ticketId) {
             return;
@@ -168,7 +173,8 @@ export default function TicketDetailsPanel({
 
         return () => {
             cancelled = true;
-            controller.abort();
+
+            controller?.abort();
 
             socket.off(
                 "ticket:updated",
@@ -176,12 +182,12 @@ export default function TicketDetailsPanel({
             );
 
             socket.off(
-                "ticket:updated",
+                "connect",
                 handleSocketConnect
             );
         };
 
-    }, [workspaceSlug, ticketId]);
+    }, [workspaceSlug, ticketId, assignmentRefreshVersion,]);
 
     useEffect(() => {
         if (
@@ -440,9 +446,16 @@ export default function TicketDetailsPanel({
                         />
 
                         <TicketAssignmentControl
+                            key={`${workspaceSlug}:${ticketId}`}
                             workspaceSlug={workspaceSlug}
                             ticketId={ticketId}
                             assignedTo={ticket.assignedTo}
+                            status={ticket.status}
+                            onRefresh={() => {
+                                setAssignmentRefreshVersion(
+                                    (previous) => previous + 1
+                                );
+                            }}
                         />
 
                         <TicketLifecycleControl

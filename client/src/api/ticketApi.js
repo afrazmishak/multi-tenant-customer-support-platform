@@ -170,11 +170,12 @@ export async function updateTicketAssignmentRequest(
     ticketId,
     input
 ) {
-    if (!workspaceSlug || ticketId) {
+    if (!workspaceSlug || !ticketId) {
         throw new Error(
             "Workspace slug and ticket ID are required"
         );
     }
+    
     if (
         !input ||
         !Object.hasOwn(input, "assignedTo") ||
