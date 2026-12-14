@@ -416,7 +416,7 @@ export default function TicketAssignmentControl({
                     <div className="ticket-unassignment-dialog__body">
                         <p id={`unassignment-description-${ticketId}`}>
                             You are about to remove{" "}
-                            <strong>{currentAssigneeId}</strong>
+                            <strong>{currentAssigneeName}</strong>
                             {" "}as the current assignee.
                         </p>
 
