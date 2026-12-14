@@ -45,7 +45,12 @@ export default function TicketAssignmentControl({
 
     const assignmentInFlightRef = useRef(false);
 
-    const currentAssigneeId = getEntityId(assignedTo);
+    const unassignmentDialogRef = useRef(null);
+
+    const unassignmentCancelRef = useRef(null);
+
+    const currentAssigneeId =
+        getEntityId(assignedTo);
 
     const assignableMembers =
         (members ?? []).filter((member) => {
@@ -152,6 +157,43 @@ export default function TicketAssignmentControl({
         setNotice(null);
     }
 
+    function handleAssignmentAction() {
+        if (
+            !canSubmit ||
+            assignmentInFlightRef.current
+        ) {
+            return;
+        }
+
+        if (draft.assignedTo === null) {
+            unassignmentDialogRef.current?.showModal();
+
+            unassignmentCancelRef.current?.focus();
+
+            return;
+        }
+
+        handleApplyAssignment();
+    }
+
+    function handleCancelUnassignment() {
+        unassignmentDialogRef.current?.close();
+    }
+
+    function handleConfirmUnassignment() {
+        if (
+            !canSubmit ||
+            assignmentInFlightRef.current ||
+            draft?.assignedTo !== null
+        ) {
+            return;
+        }
+
+        unassignmentDialogRef.current?.close();
+
+        handleApplyAssignment();
+    }
+
     async function handleApplyAssignment() {
         if (
             !canSubmit ||
@@ -171,7 +213,7 @@ export default function TicketAssignmentControl({
                 ticketId,
                 draft,
             });
-            
+
             const response =
                 await updateTicketAssignmentRequest(
                     workspaceSlug,
@@ -308,7 +350,7 @@ export default function TicketAssignmentControl({
                     className="button"
                     disabled={!canSubmit}
                     aria-busy={isUpdating}
-                    onClick={handleApplyAssignment}
+                    onClick={handleAssignmentAction}
                 >
                     {isUpdating
                         ? "Updating..."
@@ -345,18 +387,83 @@ export default function TicketAssignmentControl({
                 </p>
             )}
 
-            {notice && (
-                <p
-                    className={`ticket-assignment-notice ticket-assignment-notice--${notice.type}`}
-                    role={
-                        notice.type === "success"
-                            ? "status"
-                            : "alert"
-                    }
+            {
+                notice && (
+                    <p
+                        className={`ticket-assignment-notice ticket-assignment-notice--${notice.type}`}
+                        role={
+                            notice.type === "success"
+                                ? "status"
+                                : "alert"
+                        }
+                    >
+                        {notice.message}
+                    </p>
+                )}
+
+                <dialog
+                    ref={unassignmentDialogRef}
+                    className="ticket-unassignment-dialog"
+                    aria-labelledby={`unassignment-title-${ticketId}`}
+                    aria-describedby={`unassignment-description-${ticketId}`}
                 >
-                    {notice.message}
-                </p>
-            )}
+                    <div className="ticket-unassignment-dialog__header">
+                        <h3 id={`unassignment-title-${ticketId}`}>
+                            Unassign ticket?
+                        </h3>
+                    </div>
+
+                    <div className="ticket-unassignment-dialog__body">
+                        <p id={`unassignment-description-${ticketId}`}>
+                            You are about to remove{" "}
+                            <strong>{currentAssigneeId}</strong>
+                            {" "}as the current assignee.
+                        </p>
+
+                        <p>
+                            The ticket will become unassigned
+                            and can be assigned to another
+                            eligible workspace member.
+                            Its current status will not change.
+                        </p>
+
+                        {draftIsStale && (
+                            <p
+                                className="ticket-assignment-notice ticket-assignment-notice--warning"
+                                role="alert"
+                            >
+                                Ticket ownership has changed
+                                while you were reviewing this
+                                action. Cancel and review the
+                                latest assignment before
+                                trying again.
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="ticket-assignment-dialog__actions">
+                        <button
+                            ref={unassignmentCancelRef} 
+                            type="button"
+                            className="button button-secondary"
+                            onClick={handleCancelUnassignment}
+                        >
+                            Cancel
+                        </button>
+
+                        <button 
+                            type="button"
+                            className="button ticket-unassignment-confirm"
+                            disabled={
+                                !canSubmit ||
+                                draft?.assignedTo !== null
+                            }
+                            onClick={handleConfirmUnassignment}
+                        >
+                            Confirm unassignment
+                        </button>
+                    </div>
+                </dialog>
         </section>
     );
 }
