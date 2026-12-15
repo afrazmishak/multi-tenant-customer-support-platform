@@ -108,31 +108,19 @@ export async function getTicketByIdRequest(
     { signal } = {}
 ) {
     if (!workspaceSlug || !ticketId) {
-        throw new Error("Workspace slug and ticket ID are required");
-    }
-
-    const url =
-        `${API_BASE_URL}/workspaces/` +
-        `${encodeURIComponent(workspaceSlug)}/tickets/` +
-        `${encodeURIComponent(ticketId)}`;
-
-    const response = await fetch(url, {
-        method: "GET",
-        credentials: "include",
-        signal,
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
         throw new Error(
-            result?.message ||
-            result?.error?.message ||
-            `Unable to load ticket (${response.status})`
+            "Workspace slug and ticket ID are required"
         );
     }
 
-    return result;
+    return apiRequest(
+        `/workspaces/${encodeURIComponent(workspaceSlug)}` +
+        `/tickets/${encodeURIComponent(ticketId)}`,
+        {
+            method: "GET",
+            signal
+        }
+    );
 }
 
 export async function getTicketActivitiesRequest(

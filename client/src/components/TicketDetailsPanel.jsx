@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, } from "react";
 import { socket, } from "../socket/socket.js";
 
 import {
@@ -64,17 +64,21 @@ export default function TicketDetailsPanel({
     const { members } = useWorkspacePresence();
 
     const [detailState, setDetailState] = useState({
+        workspaceSlug: null,
         ticketId: null,
         ticket: null,
         error: null,
+        isRefreshing: false,
+        refreshError: null,
     });
 
     const [activeTab, setActiveTab] = useState("conversation");
 
-    const [
-        assignmentRefreshVersion,
-        setAssignmentRefreshVersion,
-    ] = useState(0);
+    const refreshTicketRef = useRef(null);
+
+    function requestTicketRefresh() {
+        refreshTicketRef.current?.();
+    }
 
     useEffect(() => {
         if (!workspaceSlug || !ticketId) {
@@ -82,30 +86,41 @@ export default function TicketDetailsPanel({
         }
 
         let controller = null;
+        let refreshTimeout = null;
         let cancelled = false;
         let requestVersion = 0;
 
         async function loadTicket() {
+            refreshTimeout = null;
+
+            if (cancelled) {
+                return;
+            }
+            
             controller?.abort();
 
-            const currentController = new AbortController();
+            const currentController = 
+                new AbortController();
 
             controller = currentController;
 
-            const currentVersion = ++requestVersion;
+            const currentVersion = 
+                requestVersion;
 
             try {
-                const result = await getTicketByIdRequest(
-                    workspaceSlug,
-                    ticketId,
-                    {
-                        signal: currentController.signal,
-                    }
-                );
+                const result = 
+                    await getTicketByIdRequest(
+                        workspaceSlug,
+                        ticketId,
+                        {
+                            signal: 
+                                currentController.signal,
+                        }
+                    );
 
                 if (!result?.data?.ticket) {
                     throw new Error(
-                        "Unexpected API response: data.ticket is missing"
+                        "Unexpected ticket details response"
                     );
                 }
 
@@ -118,9 +133,12 @@ export default function TicketDetailsPanel({
                 }
 
                 setDetailState({
+                    workspaceSlug,
                     ticketId,
                     ticket: result.data.ticket,
                     error: null,
+                    isRefreshing: false,
+                    refreshError: null,
                 });
             } catch (error) {
                 if (
@@ -131,6 +149,17 @@ export default function TicketDetailsPanel({
                     return;
                 }
 
+                const message =
+                    error.message ||
+                    "Unable to refresh ticket details";
+
+                const accessUnavailable = [
+                    401,
+                    403,
+                    404,
+                ].includes(error.status);
+
+                // TO BE CONTINUED
                 setDetailState({
                     ticketId,
                     ticket: null,
