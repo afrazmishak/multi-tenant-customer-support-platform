@@ -58,7 +58,6 @@ function getEntityId(value) {
 export default function TicketDetailsPanel({
     workspaceSlug,
     ticketId,
-    realtimeTicket,
     onClose,
 }) {
     const { members } = useWorkspacePresence();
@@ -203,7 +202,7 @@ export default function TicketDetailsPanel({
             setDetailState((previous) => {
                 const isMatchingTicket =
                     previous.workspaceSlug ===
-                        workspaceSlug &&
+                    workspaceSlug &&
                     previous.ticketId === ticketId;
 
                 if (!isMatchingTicket) {
@@ -353,38 +352,35 @@ export default function TicketDetailsPanel({
         ticketId
     ]);
 
+    const isMatchingDetail =
+        detailState.workspaceSlug === workspaceSlug &&
+        detailState.ticketId === ticketId;
+
     const isLoading =
-        detailState.ticketId !== ticketId;
-
-    const realtimeTicketId =
-        getEntityId(realtimeTicket);
-
-    const isMatchingRealtimeTicket =
-        Boolean(
-            realtimeTicket &&
-            realtimeTicketId &&
-            String(realtimeTicketId) ===
-            String(ticketId)
+        !isMatchingDetail ||
+        (
+            detailState.isRefreshing &&
+            !detailState.ticket
         );
 
-    const ticket = isLoading
-        ? null
-        : isMatchingRealtimeTicket
-            ? {
-                ...detailState.ticket,
-                ...realtimeTicket,
+    const ticket =
+        isMatchingDetail
+            ? detailState.ticket
+            : null;
 
-                customer:
-                    typeof realtimeTicket.customer === "object"
-                        ? realtimeTicket.customer
-                        : detailState.ticket?.customer ??
-                        realtimeTicket.customer,
-            }
-            : detailState.ticket;
+    const error =
+        isMatchingDetail
+            ? detailState.error
+            : null;
 
-    const error = isLoading
-        ? null
-        : detailState.error;
+    const isRefreshing =
+        isMatchingDetail &&
+        detailState.isRefreshing;
+
+    const refreshError =
+        isMatchingDetail
+            ? detailState.refreshError
+            : null;
 
     const assigneeId = getEntityId(
         ticket?.assignedTo
@@ -459,12 +455,52 @@ export default function TicketDetailsPanel({
             {isLoading ? (
                 <p>Loading ticket details...</p>
             ) : error ? (
-                <p role="alert">
-                    Unable to load ticket: {error}
-                </p>
+                <div className="ticket-refresh-notice ticket-refresh-notice--error">
+                    <p role="alert">
+                        Unable to load ticket: {error}
+                    </p>
+
+                    <button
+                        type="button"
+                        className="button button-secondary"
+                        onClick={requestTicketRefresh}
+                    >
+                        Retry loading ticket
+                    </button>
+                </div>
             ) : ticket ? (
                 <>
+                {isRefreshing && (
+                    <div 
+                        className="ticket-refresh-notice ticket-refresh-notice--loading"
+                        role="status"
+                    >
+                        Synchronizing ticket information...
+                    </div>
+                )}
 
+                {refreshError && (
+                    <div className="ticket-refresh-notice ticket-refresh-notice--warning">
+                        <p role="alert">
+                            Unable to refresh ticket information.
+                            Displayed details may be outdated.
+                        </p>
+
+                        <p>
+                            Assignment changes are temporarily
+                            disabled until the ticket is refreshed.
+                        </p>
+
+                        <button 
+                            type="button"
+                            className="button button-secondary"
+                            onClick={requestTicketRefresh}
+                            disabled={isRefreshing}
+                        >
+                            Refresh ticket
+                        </button>
+                    </div>
+                )}
                     <div className="ticket-details-grid">
                         <div>
                             <span>Status</span>
