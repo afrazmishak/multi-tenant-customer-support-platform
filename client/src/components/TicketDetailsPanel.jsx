@@ -96,25 +96,24 @@ export default function TicketDetailsPanel({
             if (cancelled) {
                 return;
             }
-            
+
             controller?.abort();
 
-            const currentController = 
+            const currentController =
                 new AbortController();
 
             controller = currentController;
 
-            const currentVersion = 
+            const currentVersion =
                 requestVersion;
 
             try {
-                const result = 
+                const result =
                     await getTicketByIdRequest(
                         workspaceSlug,
                         ticketId,
                         {
-                            signal: 
-                                currentController.signal,
+                            signal: currentController.signal,
                         }
                     );
 
@@ -160,18 +159,85 @@ export default function TicketDetailsPanel({
                 ].includes(error.status);
 
                 // TO BE CONTINUED
-                setDetailState({
-                    ticketId,
-                    ticket: null,
-                    error: 
-                        error.message ||
-                        "Unable to load ticket details",
-                });
+                setDetailState((previous) => {
+                    const hasExistingTicket =
+                        previous.workspaceSlug ===
+                        workspaceSlug &&
+                        previous.ticketId === ticketId &&
+                        Boolean(previous.ticket);
+
+                    if (
+                        accessUnavailable ||
+                        !hasExistingTicket
+                    ) {
+                        return {
+                            workspaceSlug,
+                            ticketId,
+                            ticket: null,
+                            error: message,
+                            isRefreshing: false,
+                            refreshError: null,
+                        };
+                    }
+
+                    return {
+                        ...previous,
+                        error: null,
+                        isRefreshing: false,
+                        refreshError: message,
+                    };
+                })
             }
         }
 
+        function scheduleRefresh() {
+            if (cancelled) {
+                return;
+            }
+
+            // Invalidate any outstanding response.
+            requestVersion += 1;
+
+            controller?.abort();
+
+            setDetailState((previous) => {
+                const isMatchingTicket =
+                    previous.workspaceSlug ===
+                        workspaceSlug &&
+                    previous.ticketId === ticketId;
+
+                if (!isMatchingTicket) {
+                    return {
+                        workspaceSlug,
+                        ticketId,
+                        ticket: null,
+                        error: null,
+                        isRefreshing: true,
+                        refreshError: null,
+                    };
+                }
+
+                return {
+                    ...previous,
+                    error: null,
+                    isRefreshing: true,
+                    refreshError: null,
+                };
+            });
+
+            // Consolidate closely spaced refresh triggers.
+            if (refreshTimeout !== null) {
+                return;
+            }
+
+            refreshTimeout = setTimeout(
+                loadTicket,
+                100
+            );
+        }
+
         function handleTicketUpdated(payload) {
-            const updatedTicketId = 
+            const updatedTicketId =
                 getEntityId(payload?.ticket);
 
             if (
@@ -180,12 +246,14 @@ export default function TicketDetailsPanel({
                 return;
             }
 
-            loadTicket();
+            scheduleRefresh();
         }
 
         function handleSocketConnect() {
-            loadTicket();
+            scheduleRefresh();
         }
+
+        refreshTicketRef.current = scheduleRefresh;
 
         socket.on(
             "ticket:updated",
@@ -198,12 +266,26 @@ export default function TicketDetailsPanel({
         );
 
         // Initial authoritative ticket request.
-        loadTicket();
+        refreshTimeout = setTimeout(
+            loadTicket,
+            0
+        );
 
         return () => {
             cancelled = true;
 
             controller?.abort();
+
+            if (refreshTimeout !== null) {
+                clearTimeout(refreshTimeout);
+            }
+
+            if (
+                refreshTicketRef.current ===
+                scheduleRefresh
+            ) {
+                refreshTicketRef.current = null;
+            }
 
             socket.off(
                 "ticket:updated",
@@ -215,8 +297,7 @@ export default function TicketDetailsPanel({
                 handleSocketConnect
             );
         };
-
-    }, [workspaceSlug, ticketId, assignmentRefreshVersion,]);
+    }, [workspaceSlug, ticketId]);
 
     useEffect(() => {
         if (
@@ -480,11 +561,7 @@ export default function TicketDetailsPanel({
                             ticketId={ticketId}
                             assignedTo={ticket.assignedTo}
                             status={ticket.status}
-                            onRefresh={() => {
-                                setAssignmentRefreshVersion(
-                                    (previous) => previous + 1
-                                );
-                            }}
+                            onRefresh={requestTicketRefresh}
                         />
 
                         <TicketLifecycleControl
