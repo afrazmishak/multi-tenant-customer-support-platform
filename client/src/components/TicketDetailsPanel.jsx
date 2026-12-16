@@ -597,6 +597,10 @@ export default function TicketDetailsPanel({
                             ticketId={ticketId}
                             assignedTo={ticket.assignedTo}
                             status={ticket.status}
+                            refreshedBlocked={
+                                isRefreshing ||
+                                Boolean(refreshError)
+                            }
                             onRefresh={requestTicketRefresh}
                         />
 

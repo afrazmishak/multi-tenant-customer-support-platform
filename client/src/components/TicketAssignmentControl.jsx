@@ -30,6 +30,7 @@ export default function TicketAssignmentControl({
     ticketId,
     assignedTo,
     status,
+    refreshBlocked = false,
     onRefresh,
 }) {
     const {
@@ -96,29 +97,16 @@ export default function TicketAssignmentControl({
                 selectedAssigneeId
         );
 
-    console.log("[ASSIGNMENT CONTROL DEBUG]", {
-        workspaceSlug,
-        ticketId,
-        currentAssigneeId,
-        selectedAssigneeId,
-        selectedMemberIsAvailable,
-        draft,
-        assignableMembers: assignableMembers.map(
-            (member) => ({
-                id: getEntityId(member.user),
-                name: member.user?.name,
-                role: member.role,
-            })
-        ),
-    });
-
     const isClosed =
         status === "closed";
 
     const controlsDisabled =
+        !workspaceSlug ||
+        !ticketId ||
         directoryLoading ||
         isUpdating ||
         isClosed ||
+        refreshBlocked ||
         assignedTo === undefined;
 
     const canSubmit =
@@ -258,19 +246,28 @@ export default function TicketAssignmentControl({
                     message: requestError.message,
                 });
             } else {
+                const outcomeUncertain =
+                    !requestError.status ||
+                    requestError.status >= 500 ||
+                    requestError.code ===
+                        "INVALID_SERVER_RESPONSE";
+
                 setNotice({
-                    type: "error",
-                    message:
-                        requestError.message +
-                        " Review the refreshed ticket before retrying.",
+                    type: outcomeUncertain
+                        ? "warning"
+                        : "error",
+                    
+                    message: outcomeUncertain
+                        ? "Unable to confirm the assignment result. Review the latest ticket ownership before retrying."
+                        : requestError.message,
                 });
             }
         } finally {
+            onRefresh?.();
+
             assignmentInFlightRef.current = false;
 
-            setIsUpdating(false);
-
-            onRefresh?.();
+            setIsUpdating(false);            
         }
     }
 
