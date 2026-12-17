@@ -275,7 +275,6 @@ async function verifyIntegration() {
 
     await assignTicket({
         workspaceId,
-
         ticketId:
             ticket._id,
 
@@ -284,6 +283,8 @@ async function verifyIntegration() {
         input: {
             assignedTo:
                 agentUserId.toString(),
+
+            expectedAssignedTo: null,
         },
     });
 

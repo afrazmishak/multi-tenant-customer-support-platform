@@ -1074,7 +1074,10 @@ export async function assignTicket({
                     assignedTo:
                         normalizedActorUserId.toString(),
                 }
-                : input
+                : input,
+            {
+                requireExpectedAssignedTo: !claimOnly,
+            }
         );
 
     let updatedTicket = null;
@@ -1112,10 +1115,7 @@ export async function assignTicket({
                 const currentAssignedUserId =
                     ticket.assignedTo?.toString() ?? null;
 
-                if (
-                    !claimOnly &&
-                    validatedInput.expectedAssignedTo !== undefined
-                ) {
+                if (!claimOnly) {
                     const expectedAssignedUserId =
                         validatedInput.expectedAssignedTo === null
                             ? null

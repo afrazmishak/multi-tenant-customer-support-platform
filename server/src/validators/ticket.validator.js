@@ -467,9 +467,23 @@ export function validateTicketStatusInput(input) {
     return validatedInput;
 }
 
-export function validateTicketAssignmentInput(input) {
+export function validateTicketAssignmentInput(
+    input,
+    {
+        requireExpectedAssignedTo = true,
+    } = {}
+) {
     assertRequestObject(input);
     rejectUnknownFields(input, ASSIGNMENT_FIELDS);
+
+    if (
+        requireExpectedAssignedTo &&
+        !Object.hasOwn(input, "expectedAssignedTo")
+    ) {
+        throwValidationError(
+            "expectedAssignedTo is required"
+        );
+    }
 
     if (!hasOwn(input, "assignedTo")) {
         throwValidationError(

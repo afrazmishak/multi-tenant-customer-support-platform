@@ -172,7 +172,7 @@ export async function updateTicketAssignmentRequest(
         input.expectedAssignedTo === undefined
     ) {
         throw new Error(
-            "assigned and expectedAssignedTo are required"
+            "assignedTo and expectedAssignedTo are required"
         )
     }
 

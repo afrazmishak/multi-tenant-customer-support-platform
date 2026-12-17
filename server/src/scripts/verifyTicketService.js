@@ -765,6 +765,9 @@ async function verifyTicketService() {
                 input: {
                     assignedTo:
                         agentUserId.toString(),
+
+                    expectedAssignedTo:
+                        agentUserId.toString(),
                 },
             }),
         409,
@@ -777,6 +780,8 @@ async function verifyTicketService() {
         actorUserId: ownerUserId,
         input: {
             assignedTo: null,
+            expectedAssignedTo:
+                agentUserId.toString(),
         },
     });
 
@@ -809,6 +814,8 @@ async function verifyTicketService() {
 
                 input: {
                     assignedTo: null,
+
+                    expectedAssignedTo: null,
                 },
             }),
         409,
@@ -830,6 +837,8 @@ async function verifyTicketService() {
                 input: {
                     assignedTo:
                         workspaceBMemberUserId.toString(),
+
+                    expectedAssignedTo: null,
                 },
             }),
         409,
@@ -843,6 +852,7 @@ async function verifyTicketService() {
         input: {
             assignedTo:
                 agentUserId.toString(),
+            expectedAssignedTo: null,
         },
     });
 
@@ -1058,6 +1068,9 @@ async function verifyTicketService() {
 
                 input: {
                     assignedTo: null,
+
+                expectedAssignedTo:
+                    agentUserId.toString(),
                 },
             }),
         409,
