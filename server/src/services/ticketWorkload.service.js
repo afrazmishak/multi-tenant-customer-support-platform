@@ -1,15 +1,27 @@
 import mongoose from "mongoose";
 import Ticket from "../models/Ticket.js";
+import Membership from "../models/Membership.js";
 import AppError from "../utils/AppError.js";
 
 import {
     TICKET_STATUSES,
 } from "../constants/ticket.constants.js";
 
+import {
+    MEMBERSHIP_ROLES,
+    MEMBERSHIP_STATUSES,
+} from "../constants/membership.constants.js";
+
 const ACTIVE_WORKLOAD_STATUSES = [
     TICKET_STATUSES.OPEN,
     TICKET_STATUSES.IN_PROGRESS,
     TICKET_STATUSES.WAITING_ON_CUSTOMER,
+];
+
+const WORKLOAD_MEMBERSHIP_ROLES = [
+    MEMBERSHIP_ROLES.OWNER,
+    MEMBERSHIP_ROLES.ADMIN,
+    MEMBERSHIP_ROLES.AGENT,
 ];
 
 function normalizeWorkspaceId(workspaceId) {
@@ -165,5 +177,112 @@ export async function getTicketWorkload({
         totals,
         unassigned,
         assignees,
+    };
+}
+
+export async function getWorkspaceTicketWorkload({
+    workspaceId,
+}) {
+    const normalizedWorkspaceId = normalizeWorkspaceId(workspaceId);
+
+    const [
+        workload,
+        memberships,
+    ] = await Promise.all([
+        getTicketWorkload({
+            workspaceId: normalizedWorkspaceId,
+        }),
+
+        Membership.find({
+            tenantId: normalizedWorkspaceId,
+            status: MEMBERSHIP_STATUSES.ACTIVE,
+            role: {
+                $in: WORKLOAD_MEMBERSHIP_ROLES,
+            },
+        })
+            .select("userId role")
+            .lean(),
+    ]);
+
+    const workloadByUserId = new Map(
+        workload.assignees.map(
+            (entry) => [
+                entry.userId,
+                entry,
+            ]
+        )
+    );
+
+    const eligibleMembersByUserId = new Map();
+
+    for (const membership of memberships) {
+        eligibleMembersByUserId.set(
+            membership.userId.toString(),
+            membership
+        );
+    }
+
+    const eligibleAssigned = createEmptyWorkload();
+    const unavailableAssigned = createEmptyWorkload();
+    const members = Array.from(
+        eligibleMembersByUserId.entries()
+    ).map(
+        ([userId, membership]) => {
+            const counts =
+                workloadByUserId.get(userId) ??
+                createEmptyWorkload();
+
+            const member = {
+                userId,
+                role: membership.role,
+                active: counts.active,
+                open: counts.open,
+                inProgress: counts.inProgress,
+                waitingOnCustomer: counts.waitingOnCustomer,
+            };
+
+            for (
+                const key of Object.keys(eligibleAssigned)
+            ) {
+                eligibleAssigned[key] += member[key];
+            }
+
+            return member;
+        }
+    );
+
+    for (
+        const assignment of workload.assignees
+    ) {
+        if (
+            eligibleMembersByUserId.has(
+                assignment.userId
+            )
+        ) {
+            continue;
+        }
+
+        for (
+            const key of Object.keys(unavailableAssigned)
+        ) {
+            unavailableAssigned[key] += assignment[key];
+        }
+    }
+
+    members.sort((first, second) => {
+        return (
+            second.active - first.active ||
+            first.userId.localeCompare(
+                second.userId
+            )
+        );
+    });
+
+    return {
+        totals: workload.totals,
+        unassigned: workload.unassigned,
+        eligibleAssigned,
+        unavailableAssigned,
+        members,
     };
 }

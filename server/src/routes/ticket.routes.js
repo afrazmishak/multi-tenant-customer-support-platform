@@ -9,6 +9,7 @@ import {
     updateTicketController,
     getTicketQueueSummaryController,
     claimTicketController,
+    getTicketWorkloadController,
 } from "../controllers/ticket.controller.js";
 
 import {
@@ -80,6 +81,12 @@ router.get(
     "/queue-summary",
     authorizeRoles(...TICKET_READ_ROLES),
     getTicketQueueSummaryController
+);
+
+router.get(
+    "/workload",
+    authorizeRoles(...TICKET_ASSIGNMENT_ROLES),
+    getTicketWorkloadController
 );
 
 router.patch(

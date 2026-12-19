@@ -3,7 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import {
     emitTicketActivityChanged,
     emitTicketCreated,
-    emitTicketUpdated, 
+    emitTicketUpdated,
 } from "../socket/ticketRealtime.js";
 
 import {
@@ -15,6 +15,10 @@ import {
     updateTicket,
     getTicketQueueSummary,
 } from "../services/ticket.service.js";
+
+import {
+    getWorkspaceTicketWorkload,
+} from "../services/ticketWorkload.service.js";
 
 function getWorkspaceIdFromRequest(req) {
     const workspaceId =
@@ -122,6 +126,27 @@ export const getTicketQueueSummaryController = asyncHandler(
             success: true,
             data: {
                 summary,
+            },
+        });
+    }
+);
+
+export const getTicketWorkloadController = asyncHandler(
+    async (req, res) => {
+        const workspaceId = getWorkspaceIdFromRequest(req);
+        const workload = await getWorkspaceTicketWorkload({
+            workspaceId,
+        });
+
+        res.set(
+            "Cache-Control",
+            "no-store"
+        );
+
+        res.status(200).json({
+            success: true,
+            data: {
+                workload,
             },
         });
     }
