@@ -62,7 +62,7 @@ export async function getTicketWorkload({
     workspaceId,
 }) {
     const normalizedWorkspaceId =
-        normalizedWorkspaceId(workspaceId);
+        normalizeWorkspaceId(workspaceId);
 
     const results = await Ticket.aggregate([
         {
