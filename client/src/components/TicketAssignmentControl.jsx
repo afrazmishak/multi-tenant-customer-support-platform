@@ -11,6 +11,8 @@ import {
     useWorkspacePresence,
 } from "../context/WorkspacePresenceContext.js";
 
+import useTicketWorkload from "../hooks/useTicketWorkload.js";
+
 function getEntityId(value) {
     if (!value) {
         return null;
@@ -38,6 +40,16 @@ export default function TicketAssignmentControl({
         directoryLoading,
     } = useWorkspacePresence();
 
+    const {
+        workload,
+        error: workloadError,
+        isLoading: workloadLoading,
+        isRefreshing: workloadRefreshing,
+        isStale: workloadStale,
+        isEnabled: workloadEnabled,
+        refresh: refreshWorkload,
+    } = useTicketWorkload(workspaceSlug);
+
     const [draft, setDraft] = useState(null);
 
     const [isUpdating, setIsUpdating] = useState(false);
@@ -52,6 +64,15 @@ export default function TicketAssignmentControl({
 
     const currentAssigneeId =
         getEntityId(assignedTo);
+
+    const memberWorkloadById = new Map(
+        (workload?.members ?? []).map(
+            (member) => [
+                String(member.userId),
+                member,
+            ]
+        )
+    );
 
     const assignableMembers =
         (members ?? []).filter((member) => {
@@ -263,11 +284,13 @@ export default function TicketAssignmentControl({
                 });
             }
         } finally {
-            onRefresh?.();
-
             assignmentInFlightRef.current = false;
-
+            
             setIsUpdating(false);            
+            
+            refreshWorkload();
+            
+            onRefresh?.();
         }
     }
 
@@ -280,6 +303,72 @@ export default function TicketAssignmentControl({
 
     return (
         <section className="ticket-assignment-control">
+            <div className="ticket-assignment-workload">
+                {workloadLoading && (
+                    <p role="status">
+                        Loading workspace workload...
+                    </p>
+                )}
+
+                {workload && (
+                    <>
+                        <p>
+                            Active workspace tickets:{" "}
+                            <strong>
+                                {workload.totals.active}
+                            </strong>
+                        </p>
+
+                        <p>
+                            Unassgined tickets:{" "}
+                            <strong>
+                                {workload.unassigned.active}
+                            </strong>
+                        </p>
+
+                        {workload.unavailableAssigned.active > 0 && (
+                            <p role="status">
+                                Assigned to unavailable members:{" "}
+                                <strong>
+                                    {workload.unavailableAssigned.active}
+                                </strong>
+                            </p>
+                        )}
+                    </>
+                )}
+
+                {workloadRefreshing && (
+                    <p role="status">
+                        Refreshing workload...
+                    </p>
+                )}
+
+                {workloadError && (
+                    <p role="alert">
+                        {workloadStale
+                            ? "Unable to refresh workload. Previously loaded counts may be outdated."
+                            : "Workspace workload is currently unavailable."}
+                    </p>
+                )}
+
+                <button 
+                    type="button"
+                    className="button button-secondary"
+                    onClick={refreshWorkload}
+                    disabled={
+                        !workloadEnabled ||
+                        !workloadLoading ||
+                        !workloadRefreshing
+                    }
+                    aria-busy={
+                        workloadLoading ||
+                        workloadRefreshing
+                    }
+                >
+                    Refresh workload
+                </button>
+            </div>
+
             <div>
                 <span>Current assignee</span>
                 <p>
@@ -330,12 +419,25 @@ export default function TicketAssignmentControl({
                         member.role ?? ""
                     ).toUpperCase();
 
+                    const memberWorkload = 
+                        memberWorkloadById.get(userId);
+
+                    const activeCount = 
+                        memberWorkload?.active;
+
+                    const workloadLabel = 
+                        Number.isSafeInteger(activeCount)
+                            ? ` . ${activeCount} active`
+                            : workload
+                                ? " . workload unavailable"
+                                : "";
+
                     return (
                         <option
                             key={userId}
                             value={userId}
                         >
-                            {`${userName} (${role})`}
+                            {`${userName} (${role})${workloadLabel}`}
                         </option>
                     );
                 })}

@@ -318,3 +318,65 @@ export async function createWorkspaceTicketRequest(
         }
     );
 }
+
+function isValidWorkloadCounts(value) {
+    if (!value || typeof value !== "object") {
+        return false;
+    }
+
+    return [
+        "active",
+        "open",
+        "inProgress",
+        "waitingOnCustomer",
+    ].every(
+        (key) =>
+            Number.isSafeInteger(value[key]) &&
+        value[key] >= 0
+    );
+}
+
+export async function getTicketWorkloadRequest(
+    workspaceSlug,
+    { signal } = {}
+) {
+    if (!workspaceSlug) {
+        throw new Error(
+            "Workspace slug is required"
+        );
+    }
+
+    const response = await apiRequest(
+        `/workspaces/${encodeURIComponent(workspaceSlug)}` +
+        `/tickets/workload`,
+        {
+            method: "GET",
+            signal,
+        }
+    );
+
+    const workload = 
+        response?.data?.workload;
+
+    if (
+        response?.success !== true ||
+        !workload ||
+        !isValidWorkloadCounts(workload.totals) ||
+        !isValidWorkloadCounts(workload.unassigned) ||
+        !isValidWorkloadCounts(workload.eligibleAssigned) ||
+        !isValidWorkloadCounts(workload.unavailableAssigned) ||
+        !Array.isArray(workload.members) ||
+        !workload.members.every(
+            (member) =>
+                typeof member?.userId === "string" &&
+                typeof member.role === "string" &&
+                isValidWorkloadCounts(member)
+        )
+    ) {
+        throw new Error(
+            "The server returned invalid workload data"
+        );
+    }
+
+    return response;
+}
